@@ -1,0 +1,82 @@
+🖥️ One-Click PostgreSQL Installer (PowerShell)
+
+<#
+    PostgreSQL One-Click Installer for Windows
+    Author: MetaDBA GPT
+
+    Usage:
+    1. Open PowerShell as Administrator
+    2. Save this script as install_postgres.ps1
+    3. Run:  .\install_postgres.ps1
+#>
+
+# ------------------- Configuration -------------------
+$pgVersion = "16.3"                          # PostgreSQL version
+$pgPassword = "YourSecurePassword123!"       # Superuser (postgres) password
+$installDir = "C:\PostgreSQL"                # Install directory
+$dataDir = "$installDir\data"                # Data directory
+$pgPort = 5432                               # Listening port
+
+# ------------------- Derived Variables -------------------
+$pgInstallerUrl = "https://get.enterprisedb.com/postgresql/postgresql-$pgVersion-1-windows-x64.exe"
+$pgInstaller = "$env:TEMP\postgresql_installer.exe"
+
+Write-Host "🚀 Starting PostgreSQL $pgVersion installation..."
+
+# ------------------- Download Installer -------------------
+if (!(Test-Path $pgInstaller)) {
+    Write-Host "⬇️ Downloading PostgreSQL installer..."
+    Invoke-WebRequest $pgInstallerUrl -OutFile $pgInstaller
+} else {
+    Write-Host "✅ Installer already downloaded: $pgInstaller"
+}
+
+# ------------------- Install PostgreSQL -------------------
+Write-Host "⚙️ Installing PostgreSQL silently..."
+Start-Process -FilePath $pgInstaller -ArgumentList `
+    "--mode unattended --unattendedmodeui none --superpassword $pgPassword --prefix $installDir --datadir $dataDir --servicename postgresql --serverport $pgPort" `
+    -Wait
+
+# ------------------- Add to PATH -------------------
+Write-Host "🔧 Updating PATH..."
+$pgBin = "$installDir\bin"
+if ($env:Path -notlike "*$pgBin*") {
+    [Environment]::SetEnvironmentVariable("Path", $env:Path + ";$pgBin", [System.EnvironmentVariableTarget]::Machine)
+}
+
+# ------------------- Verify Installation -------------------
+Write-Host "🔎 Verifying installation..."
+& "$pgBin\psql.exe" --version
+
+Write-Host "✅ PostgreSQL $pgVersion installed successfully!"
+Write-Host "➡️ Default superuser: postgres"
+Write-Host "➡️ Password: $pgPassword"
+Write-Host "➡️ Port: $pgPort"
+Write-Host "➡️ Install Dir: $installDir"
+Write-Host "➡️ Data Dir: $dataDir"
+
+
+🚀 Features of This Script
+
+Silent unattended installation (no clicks needed).
+
+Installs PostgreSQL in C:\PostgreSQL.
+
+Creates a postgres superuser with your password.
+
+Configures service postgresql on port 5432 (or your choice).
+
+Automatically adds PostgreSQL to the system PATH.
+
+Verifies installation with psql --version.
+
+⚠️ Important Notes:
+
+Run as Administrator, otherwise service installation will fail.
+
+Update $pgPassword before running → Use a strong password.
+
+After install, you can connect via:
+
+psql -U postgres -h localhost -p 5432
+
